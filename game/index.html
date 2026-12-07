@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8"><title>The Clockmaker's Cat</title>
+<style>body{margin:0;background:#171008}canvas{display:block;margin:auto}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas><script>
+const x=document.getElementById('c').getContext('2d'),W=1280,H=720;let T=0,mx=0,my=0;
+let inv=['brass key','oil can'],sel=null,say='Miso: The tower clock stopped at midnight. Again. Someone has to fix it — apparently me.',flags={},catX=430,walkTo=null;
+const spots=[
+ {id:'clock',n:'Tower Clock',x:520,y:70,w:240,h:300},
+ {id:'desk',n:'Workbench',x:120,y:430,w:330,h:130},
+ {id:'door',n:'Cellar Door',x:1030,y:300,w:150,h:280},
+ {id:'window',n:'Round Window',x:90,y:90,w:190,h:190},
+ {id:'catbed',n:"Miso's Basket",x:820,y:520,w:190,h:80},
+ {id:'shelf',n:'Gear Shelf',x:860,y:130,w:300,h:110}];
+function act(id){
+ if(id==='clock'){if(sel==='oil can'&&!flags.oiled){flags.oiled=1;say='You oil the great gears. They sigh, then remember how to move.'}
+  else if(flags.oiled&&flags.gear&&!flags.fixed){flags.fixed=1;say='The missing gear clicks home. DONG! The clock strikes one. Dawn breaks — you win!'}
+  else say=flags.fixed?'Tick. Tock. Perfectly smug.':'Miso: Frozen solid. It needs oil — and look, a gear is missing.'}
+ if(id==='desk'){if(!flags.gear){flags.gear=1;inv.push('silver gear');say='Under the blueprints: a silver gear, still warm. Into the inventory it goes.'}else say='Blueprints, teacups, and seventeen screws that fit nothing.'}
+ if(id==='door')say=sel==='brass key'?'The brass key turns… the cellar smells of jam and secrets. (Demo door: the clock is the real quest.)':'Locked. Miso: Every good story has a locked door. Ours needs a brass key.';
+ if(id==='window')say='Outside: rooftops, chimney smoke, and a moon doing absolutely nothing to help.';
+ if(id==='catbed')say='Miso: My basket. My rules. Wake me when the clock works.';
+ if(id==='shelf')say=flags.oiled?'Gears of every size, all freshly oiled and showing off.':'A shelf of gears. One hook is empty — the missing gear belongs there… or in the clock.';
+ sel=null}
+document.getElementById('c').onclick=e=>{let r=e.target.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top;
+ if(my>H-92){let i=Math.floor((mx-330)/110);if(inv[i]){sel=sel===inv[i]?null:inv[i];say='Selected: '+sel+'. Now click where to use it.'}return}
+ let s=spots.find(s=>mx>s.x&&mx<s.x+s.w&&my>s.y&&my<s.y+s.h);
+ if(s){walkTo=s.x+s.w/2;act(s.id)}else walkTo=mx};
+document.getElementById('c').onmousemove=e=>{let r=e.target.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top};
+function draw(){T++;if(walkTo!==null){catX+=Math.sign(walkTo-catX)*Math.min(4,Math.abs(walkTo-catX));if(Math.abs(walkTo-catX)<5)walkTo=null}
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,flags.fixed?'#f7c873':'#2b1d4d');g.addColorStop(.65,'#5b3a29');g.addColorStop(1,'#2a1808');x.fillStyle=g;x.fillRect(0,0,W,H);
+ // wall planks + floor
+ x.strokeStyle='#0003';for(let i=0;i<W;i+=90){x.beginPath();x.moveTo(i,0);x.lineTo(i,560);x.stroke()}
+ x.fillStyle='#3d2412';x.fillRect(0,560,W,70);x.strokeStyle='#0006';for(let i=0;i<W;i+=140){x.beginPath();x.moveTo(i,560);x.lineTo(i-60,630);x.stroke()}
+ // window + moon
+ x.fillStyle='#0f1e4d';x.beginPath();x.arc(185,185,92,0,7);x.fill();x.strokeStyle='#8a5a2b';x.lineWidth=12;x.stroke();
+ x.fillStyle='#fde68a';x.beginPath();x.arc(220,150,26,0,7);x.fill();x.fillStyle='#0f1e4d';x.beginPath();x.arc(233,142,22,0,7);x.fill();
+ for(let i=0;i<24;i++){x.fillStyle='#fff';x.fillRect(110+(i*47)%150,110+(i*31)%150,2,2)}
+ // clock tower
+ x.fillStyle='#6d4c2f';x.fillRect(545,60,190,500);x.fillStyle='#4a2f18';x.beginPath();x.moveTo(525,70);x.lineTo(640,8);x.lineTo(755,70);x.fill();
+ x.fillStyle='#fdf6e3';x.beginPath();x.arc(640,205,105,0,7);x.fill();x.strokeStyle='#b45309';x.lineWidth=10;x.stroke();
+ for(let i=0;i<12;i++){let a=i/12*6.283;x.fillStyle='#92400e';x.beginPath();x.arc(640+Math.cos(a)*88,205+Math.sin(a)*88,5,0,7);x.fill()}
+ let ang=flags.fixed?T/90:0;x.strokeStyle='#1f2937';x.lineWidth=8;x.beginPath();x.moveTo(640,205);x.lineTo(640+Math.cos(ang-1.57)*62,205+Math.sin(ang-1.57)*62);x.stroke();
+ x.lineWidth=5;x.beginPath();x.moveTo(640,205);x.lineTo(640+Math.cos(ang/12-1.57)*80,205+Math.sin(ang/12-1.57)*80);x.stroke();
+ // pendulum + gears
+ x.strokeStyle='#d97706';x.lineWidth=5;x.beginPath();x.moveTo(640,330);x.lineTo(640+Math.sin(flags.fixed?T/18:0)*55,470);x.stroke();
+ x.fillStyle='#f59e0b';x.beginPath();x.arc(640+Math.sin(flags.fixed?T/18:0)*55,482,24,0,7);x.fill();
+ [[585,395,30],[695,395,24]].forEach(([gx,gy,r],k)=>{x.save();x.translate(gx,gy);x.rotate(flags.oiled?T/40*(k?-1:1):0);x.fillStyle='#c0c7d1';for(let i=0;i<8;i++){x.rotate(.785);x.fillRect(r-6,-6,14,12)}x.beginPath();x.arc(0,0,r,0,7);x.fill();x.fillStyle='#374151';x.beginPath();x.arc(0,0,9,0,7);x.fill();x.restore()});
+ // workbench
+ x.fillStyle='#7c4a21';x.fillRect(120,470,330,26);x.fillRect(140,496,22,80);x.fillRect(408,496,22,80);
+ x.fillStyle='#dbeafe';x.fillRect(170,438,110,34);x.strokeStyle='#60a5fa';x.strokeRect(170,438,110,34);x.beginPath();x.arc(225,455,13,0,7);x.stroke();
+ x.fillStyle='#b91c1c';x.fillRect(320,440,44,32);x.fillStyle='#fde68a';x.font='bold 13px Georgia';x.fillText('TEA',328,460);
+ if(!flags.gear){x.fillStyle='#e5e7eb';x.beginPath();x.arc(405,455,15,0,7);x.fill();x.fillStyle='#6b7280';x.beginPath();x.arc(405,455,6,0,7);x.fill()}
+ // shelf
+ x.fillStyle='#7c4a21';x.fillRect(860,232,300,14);[900,980,1060,1130].forEach((gx,i)=>{x.fillStyle=['#f59e0b','#c0c7d1','#b45309','#9ca3af'][i];x.beginPath();x.arc(gx,205,24-i*2,0,7);x.fill();x.fillStyle='#1f2937';x.beginPath();x.arc(gx,205,7,0,7);x.fill()});
+ // door
+ x.fillStyle='#4a2f18';x.fillRect(1030,300,150,280);x.strokeStyle='#2a1808';x.lineWidth=6;x.strokeRect(1045,320,120,110);x.strokeRect(1045,455,120,105);
+ x.fillStyle='#fbbf24';x.beginPath();x.arc(1058,448,9,0,7);x.fill();
+ // basket
+ x.fillStyle='#a16207';x.beginPath();x.ellipse(915,565,95,34,0,0,7);x.fill();x.fillStyle='#fda4af';x.beginPath();x.ellipse(915,552,78,24,0,0,7);x.fill();
+ // cat (Miso)
+ let bob=walkTo!==null?Math.abs(Math.sin(T/5))*4:Math.sin(T/30)*1.5;
+ x.save();x.translate(catX,585-bob);
+ x.fillStyle='#f5e6c8';x.beginPath();x.ellipse(0,0,44,26,0,0,7);x.fill();x.beginPath();x.arc(38,-22,21,0,7);x.fill();
+ x.beginPath();x.moveTo(24,-38);x.lineTo(30,-56);x.lineTo(40,-40);x.moveTo(44,-40);x.lineTo(54,-56);x.lineTo(57,-36);x.fill();
+ x.strokeStyle='#f5e6c8';x.lineWidth=9;x.beginPath();x.moveTo(-42,-4);x.quadraticCurveTo(-70,-30,-58,-52+Math.sin(T/14)*6);x.stroke();
+ x.fillStyle='#1f2937';x.beginPath();x.arc(46,-24,3,0,7);x.fill();x.fillStyle='#f472b6';x.beginPath();x.arc(58,-17,3.4,0,7);x.fill();
+ x.fillStyle='#dc2626';x.fillRect(24,-12,26,7);x.fillStyle='#fbbf24';x.beginPath();x.arc(40,-3,5,0,7);x.fill();x.restore();
+ // hotspot highlight + label
+ let s=spots.find(s=>mx>s.x&&mx<s.x+s.w&&my>s.y&&my<s.y+s.h&&my<H-92);
+ if(s){x.strokeStyle='#fde68a';x.lineWidth=3;x.setLineDash([8,6]);x.strokeRect(s.x,s.y,s.w,s.h);x.setLineDash([]);
+  x.fillStyle='#000c';x.fillRect(mx+14,my-34,ctxW(s.n),30);x.fillStyle='#fde68a';x.font='bold 17px Georgia';x.fillText(s.n,mx+24,my-13)}
+ function ctxW(t){x.font='bold 17px Georgia';return x.measureText(t).width+22}
+ // dialogue
+ x.fillStyle='#fff8e7';x.fillRect(90,628,1100,52);x.strokeStyle='#b45309';x.lineWidth=3;x.strokeRect(90,628,1100,52);
+ x.fillStyle='#3b2a12';x.font='19px Georgia';wrap(say,112,652,1056,23);
+ // inventory strip
+ x.fillStyle='#1c1206';x.fillRect(0,H-40,W,40);x.fillStyle='#fbbf24';x.font='bold 16px Georgia';x.fillText('INVENTORY (click item, then click scene):',24,H-15);
+ inv.forEach((it,i)=>{x.fillStyle=sel===it?'#b45309':'#3d2b12';x.fillRect(330+i*110,H-36,102,32);x.strokeStyle='#f59e0b';x.strokeRect(330+i*110,H-36,102,32);
+  x.fillStyle='#fff';x.font='14px Georgia';x.fillText((it==='brass key'?'🗝 ':it==='oil can'?'🛢 ':'⚙ ')+it,338+i*110,H-15)});
+ x.fillStyle='#fde68a';x.font='bold 26px Georgia';x.fillText("THE CLOCKMAKER'S CAT",24,42);
+ requestAnimationFrame(draw)}
+function wrap(t,px,py,mw,lh){let words=t.split(' '),line='',yy=py;for(let w of words){if(x.measureText(line+w).width>mw){x.fillText(line,px,yy);line='';yy+=lh}line+=w+' '}x.fillText(line,px,yy)}
+draw();
+</script></body></html>
